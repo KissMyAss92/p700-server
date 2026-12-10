@@ -1,0 +1,538 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#0b0e0e" />
+    <title>P700 Server</title>
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="fonts.css" />
+    <link rel="modulepreload" href="layout.js" />
+    <link rel="modulepreload" href="render.js" />
+    <link rel="modulepreload" href="batch.js" />
+    <script src="app.js" type="module"></script>
+  </head>
+  <body>
+    <header>
+      <div class="header-inner">
+        <a class="brand" href="#editor"
+          ><img
+            src="assets/logo.webp"
+            width="256"
+            height="171"
+            decoding="async"
+            alt=""
+          /><span class="brand-wordmark"
+            >P700 <strong>Server</strong
+            ><small>Etiketten per App und Browser</small></span
+          ></a
+        >
+        <div class="connections" aria-label="Gerät und Verbindung">
+          <a
+            id="settings-link"
+            class="settings-link"
+            href="#settings"
+            aria-label="Einstellungen"
+            title="Einstellungen"
+          >
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+              <g
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+              >
+                <circle cx="12" cy="12" r="7" />
+                <circle cx="12" cy="12" r="2" />
+                <path
+                  d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"
+                />
+              </g>
+            </svg>
+            <span class="settings-text">Einstellungen</span>
+          </a>
+          <button id="connection" class="connection" type="button">
+            <i class="dot"></i
+            ><span id="connection-text">Nicht verbunden</span></button
+          ><button id="usb-connection" class="connection" type="button">
+            <i class="dot"></i
+            ><span id="usb-connection-text">USB unbekannt</span>
+          </button>
+        </div>
+      </div>
+    </header>
+    <main>
+      <div id="message" class="message" role="status" hidden></div>
+      <div
+        id="connection-progress"
+        class="progress-note"
+        role="status"
+        aria-live="polite"
+        hidden
+      >
+        <span class="spinner" aria-hidden="true"></span
+        ><span id="connection-progress-text"></span>
+      </div>
+      <section id="editor" class="view">
+        <div class="section-head">
+          <div>
+            <span class="eyebrow">BESCHRIFTEN</span>
+            <h1>Etikett erstellen</h1>
+            <p class="muted">Format wählen. Text eingeben. Drucken.</p>
+          </div>
+          <button id="reset" class="quiet">Neu beginnen</button>
+        </div>
+        <div id="formats" class="formats" aria-label="Etikettenformat"></div>
+        <div class="workspace">
+          <section class="card preview-card">
+            <div class="card-head">
+              <div class="preview-heading">
+                <h2>Vorschau</h2>
+                <span
+                  id="preview-progress"
+                  role="status"
+                  hidden
+                  aria-label="Vorschau wird aktualisiert"
+                  title="Vorschau wird aktualisiert …"
+                >
+                  <span class="spinner" aria-hidden="true"></span>
+                </span>
+              </div>
+              <span id="dimensions" class="chip">–</span>
+              <button id="finish-text" class="quiet" type="button" hidden>
+                Fertig
+              </button>
+            </div>
+            <div
+              id="preview-stage"
+              class="tape-stage"
+              aria-busy="true"
+              data-state="pending"
+            >
+              <div class="tape-scroll">
+                <canvas id="preview" aria-label="Druckvorschau" hidden></canvas>
+              </div>
+            </div>
+            <p id="preview-error" role="alert" hidden></p>
+            <div id="regions" class="region-legend"></div>
+            <div class="preview-actions">
+              <button
+                id="preview-mode"
+                class="quiet"
+                type="button"
+                aria-pressed="false"
+              >
+                Druckpixel anzeigen
+              </button>
+              <button id="save-template">Vorlage speichern</button
+              ><button id="export-label" class="quiet">Exportieren</button>
+            </div>
+          </section>
+          <form id="label-form" class="card editor-card" novalidate>
+            <div class="card-head">
+              <h2 id="format-title">Standard</h2>
+              <span class="chip">180 dpi</span>
+            </div>
+            <div id="text-fields" class="fields"></div>
+            <div id="parameters"></div>
+            <details data-layout-section="font">
+              <summary>Schrift & Größe</summary>
+              <div id="style-fields" class="fields"></div>
+            </details>
+            <details data-layout-section="alignment">
+              <summary>Ausrichtung & Abstände</summary>
+              <div id="alignment-fields" class="fields"></div>
+            </details>
+            <details data-layout-section="finish">
+              <summary>Rahmen & Schnitt</summary>
+              <div id="finish-fields" class="fields"></div>
+            </details>
+            <details data-layout-section="content">
+              <summary>Bild & Code</summary>
+              <div id="content-fields" class="fields"></div>
+              <label class="file-field" id="image-field" hidden
+                >Bild auswählen<input
+                  type="file"
+                  id="image-input"
+                  data-error-field="image"
+                  accept="image/png,image/jpeg,image/webp"
+              /></label>
+            </details>
+            <details data-layout-section="sequence">
+              <summary>Nummernserie & Daten</summary>
+              <div id="series-fields" class="fields"></div>
+              <label class="file-field"
+                >CSV/Textliste importieren<input
+                  id="csv-input"
+                  type="file"
+                  accept=".csv,.txt,text/csv,text/plain"
+              /></label>
+              <p class="small muted">
+                Erste Spalte, eine Beschriftung pro Zeile. Eine Kopfzeile wird
+                als Inhalt behandelt. Bei mehrfeldrigen Formaten wird jedes Feld
+                befüllt.
+              </p>
+            </details>
+          </form>
+        </div>
+      </section>
+      <section id="templates" class="view" hidden>
+        <div class="section-head">
+          <div>
+            <span class="eyebrow">WIEDERVERWENDEN</span>
+            <h1>Deine Vorlagen</h1>
+            <p class="muted">
+              Auf diesem Gerät gespeichert. Bereit für das nächste Mal.
+            </p>
+          </div>
+          <label class="button"
+            >Importieren<input
+              id="template-import"
+              type="file"
+              accept=".json,application/json"
+              hidden
+          /></label>
+        </div>
+        <div id="template-list" class="template-list"></div>
+      </section>
+      <section id="device" class="view" hidden>
+        <div class="section-head">
+          <div>
+            <span class="eyebrow">VERBINDEN & VERWALTEN</span>
+            <h1>Drucker & Einstellungen</h1>
+            <p class="muted">Brother P-touch P700 · ESP32-S3</p>
+          </div>
+        </div>
+        <p id="http-notice" class="connection-notice" hidden>
+          Das Webinterface verwendet ausschließlich unverschlüsseltes HTTP. Nur
+          im vertrauenswürdigen lokalen Netz nutzen und nicht ins Internet
+          freigeben.
+        </p>
+        <div class="settings-grid">
+          <section class="card">
+            <h2>Verbindung</h2>
+            <p
+              id="server-status"
+              role="status"
+              aria-live="polite"
+              class="muted"
+            >
+              ESP noch nicht verbunden.
+            </p>
+            <p id="device-status" class="muted">Kein Drucker verbunden.</p>
+            <button id="connect-ble" class="primary" hidden>
+              ESP über Bluetooth auswählen</button
+            ><button id="login-button">Am Gerät anmelden</button
+            ><button id="logout-button" hidden>Abmelden</button>
+            <dl id="device-info"></dl>
+            <p class="small muted" id="pairing-help" hidden>
+              Für ein neues Smartphone innerhalb von zwei Minuten nach
+              Einschalten koppeln oder BOOT zwei Sekunden halten. Bestehende
+              Kopplungen bleiben erhalten.
+            </p>
+            <div id="job-list"></div>
+          </section>
+          <section class="card">
+            <h2>WLAN</h2>
+            <p class="small muted">
+              Der ESP verbindet sich mit dem gespeicherten Netz. Ohne Verbindung
+              startet sein Setup-WLAN.
+            </p>
+            <p
+              id="wifi-scan-state"
+              class="small muted"
+              role="status"
+              aria-live="polite"
+            ></p>
+            <button id="scan-wifi">Netze suchen</button
+            ><label
+              >Gefundene Netze<select id="wifi-networks">
+                <option value="">Manuell eingeben</option>
+              </select></label
+            ><label
+              >WLAN-Name<input
+                id="ssid"
+                maxlength="32"
+                autocomplete="off" /></label
+            ><label
+              >WLAN-Passwort<input
+                id="wifi-password"
+                type="password"
+                maxlength="63"
+                placeholder="Leer = bisheriges Passwort behalten" /></label
+            ><label
+              ><input id="wifi-open" type="checkbox" /> Offenes WLAN, ohne
+              Passwort</label
+            ><label
+              >Hostname<input
+                id="hostname"
+                maxlength="63"
+                autocapitalize="none"
+                spellcheck="false" /></label
+            ><button id="save-wifi" class="primary">
+              WLAN speichern & verbinden
+            </button>
+            <p id="wifi-state" class="small muted"></p>
+          </section>
+          <section class="card">
+            <h2>Zugang</h2>
+            <p class="small muted">
+              Das Gerätepasswort gilt für App und Browser. Beim ersten Start:
+              123456789. Das Setup-WLAN verwendet ebenfalls 123456789. Bereits
+              geänderte Gerätepasswörter bleiben nach Updates erhalten.
+            </p>
+            <label
+              >Neues Gerätepasswort<input
+                id="new-password"
+                type="password"
+                minlength="8"
+                maxlength="128"
+                autocomplete="new-password"
+            /></label>
+            <label
+              >Neues Gerätepasswort wiederholen<input
+                id="confirm-password"
+                type="password"
+                minlength="8"
+                maxlength="128"
+                autocomplete="new-password" /></label
+            ><button id="save-password">Passwort ändern</button>
+            <button id="forget-passwords" class="quiet" hidden>
+              Gespeicherte Gerätepasswörter löschen
+            </button>
+            <p id="password-storage-note" class="small muted" hidden>
+              Die App speichert Passwörter verschlüsselt pro ESP auf diesem
+              Smartphone.
+            </p>
+          </section>
+          <section class="card" id="mcp-settings" hidden>
+            <h2>MCP-Druckzugang</h2>
+            <p id="mcp-state"></p>
+            <p id="mcp-url"></p>
+            <div class="actions">
+              <button id="mcp-enable">Zugang aktivieren</button>
+              <button id="mcp-disable" hidden>Zugang widerrufen</button>
+              <button id="mcp-cert" hidden>Gerätezertifikat speichern</button>
+            </div>
+            <label id="mcp-token-row" hidden>Neues Bearer-Token (jetzt kopieren)
+              <input id="mcp-token" readonly autocomplete="off" spellcheck="false" />
+            </label>
+          </section>
+          <section class="card">
+            <h2>Updates</h2>
+            <p class="small muted">
+              Firmware und Oberfläche werden gemeinsam aktualisiert. WLAN und
+              Kopplungen bleiben erhalten.
+            </p>
+            <dl>
+              <dt>Installiert</dt>
+              <dd id="installed">–</dd>
+              <dt>Verfügbar</dt>
+              <dd id="available">–</dd>
+            </dl>
+            <p id="update-state" class="muted"></p>
+            <progress
+              id="update-progress"
+              max="100"
+              value="0"
+              hidden
+            ></progress>
+            <div class="actions">
+              <button id="check-update">Updates prüfen</button
+              ><button id="install-update" class="primary" disabled>
+                Installieren
+              </button>
+            </div>
+            <details>
+              <summary>Updatequelle</summary>
+              <label
+                >Gitea-Repository<input
+                  id="repository"
+                  placeholder="Optional, für Gitea-Updates"
+                  type="url" /></label
+              ><label
+                >Lesetoken für privates Repository<input
+                  id="release-token"
+                  type="password"
+                  autocomplete="off"
+                  placeholder="Leer = unverändert" /></label
+              ><button id="save-source">Quelle speichern</button>
+            </details>
+            <details id="local-update">
+              <summary>Firmware lokal hochladen</summary>
+              <label
+                >Manifest (update.json)<input
+                  id="ota-manifest"
+                  type="file"
+                  accept=".json" /></label
+              ><label
+                >App-Firmware (.bin)<input
+                  id="ota-binary"
+                  type="file"
+                  accept=".bin" /></label
+              ><button id="upload-update">Prüfen & installieren</button>
+              <p class="small muted">
+                Kein Factory-Image verwenden. Beim Upload muss die
+                Druckwarteschlange leer sein.
+              </p>
+            </details>
+            <p id="ble-update-note" class="small muted" hidden>
+              Lokale Firmwaredateien über das Webinterface im Heim- oder
+              Setup-WLAN hochladen. Die Release-Prüfung funktioniert auch über
+              die App, wenn der ESP Internetzugang hat.
+            </p>
+          </section>
+        </div>
+      </section>
+      <section id="queue" class="view" hidden>
+        <div class="section-head">
+          <div>
+            <span class="eyebrow">SAMMELN & DRUCKEN</span>
+            <h1>Druckstapel</h1>
+            <p class="muted">Etiketten vorbereiten und gemeinsam starten.</p>
+          </div>
+        </div>
+        <div class="card queue-controls">
+          <label
+            >Schnittmodus<select id="queue-mode">
+              <option value="automatic">Automatisch auf Länge schneiden</option>
+              <option value="manual">Streifen zum manuellen Trennen</option>
+            </select></label
+          >
+          <label
+            ><input type="checkbox" id="queue-guides" checked /> Gestrichelte
+            Schnittlinien bei manueller Trennung</label
+          >
+          <p id="queue-summary" class="small muted"></p>
+          <div id="queue-warning" class="error" hidden></div>
+          <button id="queue-ack" hidden>
+            Ausgabe geprüft · Stapel wieder freigeben
+          </button>
+          <div class="actions">
+            <button id="queue-print" class="primary" disabled>
+              Stapel drucken</button
+            ><button id="queue-clear">Stapel leeren</button>
+          </div>
+          <p class="small muted">
+            Auf diesem Gerät gespeichert. Kopien und Reihenfolge lassen sich
+            hier ändern. Gleiche Bandbreite für den ganzen Stapel. Kein Druck
+            vor dem Startknopf.
+          </p>
+        </div>
+        <div class="card queue-preview-card" hidden id="queue-preview-card">
+          <h2 id="queue-preview-title">Druckvorschau</h2>
+          <div class="tape-stage">
+            <div class="tape-scroll">
+              <canvas
+                id="queue-preview"
+                aria-label="Vorschau des Druckstapels"
+              ></canvas>
+            </div>
+          </div>
+        </div>
+        <div id="queue-list" class="template-list"></div>
+      </section>
+    </main>
+    <div
+      id="print-progress"
+      class="print-progress"
+      role="status"
+      aria-live="polite"
+      hidden
+    >
+      <span class="spinner" aria-hidden="true"></span
+      ><span id="print-progress-text"></span>
+    </div>
+    <div id="print-bar" class="print-bar">
+      <div class="print-summary-block">
+        <span id="print-summary">Standard</span
+        ><small id="print-hint">Vorschau wird vorbereitet</small>
+      </div>
+      <label class="copies-label"
+        >Kopien<input
+          id="copies"
+          data-error-field="copies"
+          type="number"
+          min="1"
+          max="20"
+          value="1" /></label
+      ><label class="cut-label" hidden
+        ><input type="checkbox" id="cut" data-error-field="cut" checked />
+        Schneiden</label
+      ><button
+        id="add-queue"
+        title="Zur Warteschlange hinzufügen"
+        aria-label="Zur Warteschlange hinzufügen"
+        disabled
+      >
+        <svg
+          viewBox="0 0 24 24"
+          width="18"
+          height="18"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <path
+            d="M12 5v14M5 12h14"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+          /></svg
+        ><span>Sammeln</span></button
+      ><button id="print" class="primary" disabled>
+        Drucken <span aria-hidden="true">↗</span>
+      </button>
+    </div>
+    <nav class="bottom-nav" aria-label="Hauptnavigation">
+      <button data-view="editor" class="active">▤ <span>Etikett</span></button
+      ><button data-view="templates">▥ <span>Vorlagen</span></button
+      ><button data-view="queue">
+        ☷ <span>Stapel <b id="queue-count">0</b></span></button
+      ><button data-view="device">⚙ <span>Einstellungen</span></button>
+    </nav>
+    <dialog id="login-dialog">
+      <form id="login-form">
+        <h2>Am Gerät anmelden</h2>
+        <p class="muted">
+          Beim ersten Start lautet das Gerätepasswort 123456789.
+        </p>
+        <label
+          >Gerätepasswort<input
+            id="password"
+            type="password"
+            autocomplete="current-password"
+            required
+        /></label>
+        <label id="remember-password-row" hidden
+          ><input id="remember-password" type="checkbox" checked /> Passwort auf
+          diesem Smartphone speichern</label
+        >
+        <p id="login-progress" class="progress-note" role="status" hidden>
+          <span class="spinner" aria-hidden="true"></span> Gerätepasswort wird
+          geprüft …
+        </p>
+        <p id="login-error" class="error" role="alert"></p>
+        <div class="actions">
+          <button type="button" id="login-close">Abbrechen</button
+          ><button id="login-submit" class="primary" type="submit">
+            Anmelden
+          </button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="name-dialog">
+      <form method="dialog">
+        <h2>Vorlage speichern</h2>
+        <label>Name<input id="template-name" maxlength="64" required /></label>
+        <div class="actions">
+          <button value="cancel" formnovalidate>Abbrechen</button
+          ><button value="save" class="primary">Speichern</button>
+        </div>
+      </form>
+    </dialog>
+  </body>
+</html>

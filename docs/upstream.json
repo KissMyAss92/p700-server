@@ -1,0 +1,22 @@
+{
+  "labelsis": {
+    "repository": "https://github.com/aalarchiv/labelsis",
+    "commit": "d3f43cd430c7a3c69380917dac197672e241a8a1"
+  },
+  "keyboard-server": {
+    "repository": "Niun/keyboard-server",
+    "commit": "943223aef1a33852073fb72f9e867a7d55f35ff8"
+  },
+  "qrcodegen": {
+    "repository": "https://github.com/nayuki/QR-Code-generator",
+    "commit": "720f62bddb7226106071d4728c292cb1df519ceb"
+  },
+  "stb_truetype": {
+    "repository": "https://github.com/nothings/stb",
+    "commit": "6b5799bae8a1fe3792691ef4b72ae26434c3e799"
+  },
+  "zint": {
+    "repository": "https://github.com/zint/zint",
+    "commit": "4896136bdbebb1a0908a5cc419513efa5bf4bf70"
+  }
+}

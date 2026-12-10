@@ -1,0 +1,23 @@
+node_modules/
+firmware/build/
+firmware/managed_components/
+firmware/sdkconfig
+firmware/sdkconfig.old
+firmware/dist/
+android/.gradle/
+android/local.properties
+android/**/build/
+android/app/src/main/assets/
+*.jks
+*.keystore
+*.p12
+*.pfx
+__pycache__/
+test-results/
+dist/
+.DS_Store
+
+# Local credentials and environment overrides
+.env
+.env.*
+!.env.example

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#0b0e0e" />
+    <title>P700 Server · Anmeldung</title>
+    <link rel="stylesheet" href="/style.css" />
+    <link rel="stylesheet" href="/fonts.css" />
+    <script src="/login.js" defer></script>
+  </head>
+  <body class="login-page">
+    <main class="card login-card">
+      <img
+        src="/assets/logo.webp"
+        width="180"
+        height="121"
+        alt="P700-Drachenlogo"
+      />
+      <h1>P700 Server</h1>
+      <p class="muted">
+        Mit dem Gerätepasswort anmelden, um Etiketten zu erstellen und zu
+        drucken.
+      </p>
+      <form id="web-login" method="post" action="/api/login">
+        <label for="web-password">Gerätepasswort</label>
+        <input
+          id="web-password"
+          name="password"
+          type="password"
+          autocomplete="current-password"
+          required
+          autofocus
+          maxlength="128"
+        />
+        <p id="web-login-error" class="error" role="alert" hidden></p>
+        <button id="web-login-submit" class="primary" type="submit" disabled>
+          Anmelden
+        </button>
+        <p id="web-login-progress" class="progress-note" role="status" hidden>
+          <span class="spinner" aria-hidden="true"></span> Anmeldung wird
+          geprüft …
+        </p>
+      </form>
+      <p class="small muted">Lokale Verbindung über unverschlüsseltes HTTP.</p>
+    </main>
+  </body>
+</html>

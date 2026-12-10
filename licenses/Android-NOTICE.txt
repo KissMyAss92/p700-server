@@ -1,0 +1,13 @@
+Android runtime dependencies
+
+AndroidX WebKit, Annotation, Core, Lifecycle, VersionedParcelable, Collection
+and Arch Core are from the Android Open Source Project.
+https://android.googlesource.com/platform/frameworks/support/
+
+Kotlin standard library and JetBrains Annotations are from JetBrains
+and their respective contributors.
+https://github.com/JetBrains/kotlin
+https://github.com/JetBrains/java-annotations
+
+These dependencies are distributed under the Apache License, Version 2.0.
+See Apache-2.0.txt.

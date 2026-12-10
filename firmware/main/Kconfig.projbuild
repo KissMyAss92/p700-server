@@ -1,0 +1,5 @@
+# MCP has its own TLS listener, including when upgrading an existing sdkconfig.
+config P700_MCP_TLS
+    bool
+    default y
+    select ESP_HTTPS_SERVER_ENABLE

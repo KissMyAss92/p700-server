@@ -1,0 +1,23 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'de.lazynet.p700'
+    compileSdk 35
+    buildToolsVersion '35.0.0'
+    defaultConfig { applicationId 'de.lazynet.p700'; minSdk 26; targetSdk 35; versionCode 32; versionName '1.1.3' }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    buildTypes { release { minifyEnabled false } }
+}
+dependencies { implementation 'androidx.webkit:webkit:1.12.1' }
+tasks.register('syncEditor', Sync) {
+    from '../../web'
+    from('../../LICENSE') {
+        into 'licenses'
+    }
+    from('../../licenses') {
+        include 'Apache-2.0.txt', 'Android-NOTICE.txt', 'DejaVu.txt',
+                'jsbarcode.txt', 'js-sha256.txt', 'qrcode-generator.txt'
+        into 'licenses'
+    }
+    into 'src/main/assets/editor'
+}
+tasks.named('preBuild').configure { dependsOn 'syncEditor' }
