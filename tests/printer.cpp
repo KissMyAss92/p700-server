@@ -45,6 +45,7 @@ static void vTaskDelay(unsigned delay);
 
 struct pt_transport_usb_host {
   bool attached = true, status = false, finished = false, jam = false;
+  unsigned width = 6, media = PT_MEDIA_LAMINATED;
   unsigned sent = 0, inits = 0, rows = 0, cover = 0;
   std::vector<unsigned> pages;
 };
@@ -78,8 +79,8 @@ static int receive(void *, uint8_t *bytes, size_t, size_t *n, uint32_t) {
   std::memset(bytes, 0, 32);
   bytes[0] = 0x80;
   bytes[4] = PT_MODEL_P700;
-  bytes[10] = 6;
-  bytes[11] = PT_MEDIA_LAMINATED;
+  bytes[10] = fake.width;
+  bytes[11] = fake.media;
   bytes[18] = fake.finished ? PT_STATUS_PRINTING_DONE : PT_STATUS_REPLY;
   if (fake.finished && fake.jam) {
     bytes[18] = PT_STATUS_ERROR_OCCURRED;
@@ -117,13 +118,13 @@ static void withEpoch(cJSON *args, const std::string &epoch) {
 }
 static Json label(const char *id, bool chained = true, const std::string &epoch = {}) {
   auto args = arguments(id);
-  cJSON_AddNumberToObject(args.get(), "width", 6);
-  cJSON_AddNumberToObject(args.get(), "media_type", PT_MEDIA_LAMINATED);
+  cJSON_AddNumberToObject(args.get(), "width", fake.width);
+  cJSON_AddNumberToObject(args.get(), "media_type", fake.media);
   if (chained) {
     cJSON_AddStringToObject(args.get(), "cut_mode", "chain");
     withEpoch(args.get(), epoch.empty() ? str(chainStatus().get(), "epoch") : epoch);
   }
-  return json(submitLabel(args.get(), std::vector<uint8_t>(149 * 16)));
+  return json(submitLabel(args.get(), std::vector<uint8_t>((fake.width == 6 ? 149 : 320) * 16)));
 }
 static Json control(const char *id, bool recover = false, const std::string &epoch = {}) {
   auto args = arguments(id);
@@ -142,6 +143,26 @@ static void clearAndRecover(const char *id) {
   assert(str(control(id, true).get(), "state") == "done");
   assert(str(control(id, true).get(), "state") == "done");
   assert(str(chainStatus().get(), "state") == "idle");
+}
+static void webDiscard(const char *code, const char *tail) {
+  auto args = arguments("web-print");
+  cJSON_AddNumberToObject(args.get(), "width", fake.width);
+  cJSON_AddNumberToObject(args.get(), "bytes", 320 * 16);
+  cJSON_AddNumberToObject(args.get(), "crc32", 0);
+  auto prepare = [&] { return json(jobRpc("/api/jobs/prepare", args.get())); };
+  const auto blocked = prepare();
+  assert(str(blocked.get(), "error_code") == code);
+  const auto token = str(blocked.get(), "discard_token");
+  assert(!token.empty());
+  cJSON_AddTrueToObject(args.get(), "confirm_band_cleared");
+  assert(str(prepare().get(), "error_code") == "chain_changed");
+  cJSON_AddStringToObject(args.get(), "discard_token", token.c_str());
+  assert(str(prepare().get(), "state") == "receiving");
+  assert(field(tail, "delivery") == "unverified");
+  assert(str(chainStatus().get(), "state") == "idle");
+  assert(str(label("race-job").get(), "error_code") == "printer_busy");
+  assert(flag(json(jobRpc("/api/jobs/cancel", args.get())).get(), "ok"));
+  assert(str(prepare().get(), "error_code") == "chain_changed");
 }
 struct TestComplete {};
 static void vTaskDelay(unsigned delay) {
@@ -209,7 +230,7 @@ static void vTaskDelay(unsigned delay) {
     assert(str(control("flush-004").get(), "state") == "error");
     assert(str(label("label-004").get(), "delivery") == "unknown");
     assert(fake.sent == 5);
-    clearAndRecover("recover-2");
+    webDiscard("chain_position_unknown", "label-004");
     assert(str(label("label-005").get(), "state") == "queued");
     break;
   case 9:
@@ -300,11 +321,40 @@ static void vTaskDelay(unsigned delay) {
     assert(field("button-05", "delivery") == "released");
     assert(field(buttonFlush.c_str(), "released_job_id") == "button-05");
     assert(str(json(flushChainFromButton()).get(), "state") == "idle");
+    fake.width = 12;
+    break;
+  case 22:
+    assert(str(label("wide-tze").get(), "state") == "queued");
+    break;
+  case 23:
+    assert(fake.pages.back() == 320);
+    webDiscard("chain_open", "wide-tze");
+    fake.media = PT_MEDIA_NON_LAMINATED;
+    break;
+  case 24:
+    assert(str(label("plain-tze").get(), "state") == "queued");
+    break;
+  case 25:
+    assert(str(json(flushChainFromButton()).get(), "state") == "queued");
+    break;
+  case 26:
+    assert(field("plain-tze", "delivery") == "released");
+    fake.width = 18;
+    fake.media = PT_MEDIA_HEATSHRINK_2_1;
+    break;
+  case 27:
+    assert(str(label("heat-shrink").get(), "state") == "queued");
+    break;
+  case 28:
+    assert(str(control("flush-hse").get(), "state") == "queued");
+    break;
+  case 29:
+    assert(field("heat-shrink", "delivery") == "released");
     assert(str(label("label-007").get(), "state") == "queued");
     failWrite = true; // A queued record that cannot enter Printing never moves.
     break;
-  case 22:
-    assert(fake.sent == 15);
+  case 30:
+    assert(fake.sent == 20);
     assert(str(chainStatus().get(), "reason") == "chain_storage_error");
     assert(field("label-007", "state") == "error");
     assert(str(json(flushChainFromButton()).get(), "error_code") == "chain_storage_error");

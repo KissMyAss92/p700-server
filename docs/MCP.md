@@ -22,7 +22,7 @@ Ab Firmware 1.1.0 kann der Drucker Text, QR-Code und Data Matrix ECC 200 direkt 
 | `length_mm` | Fertige Länge mit Druckerrändern, auf 180-dpi-Punkte gerundet. Einzelschnitt ab 24,5 mm, bis 1000 mm auf TZe und 500 mm auf HSe. Ohne Angabe ergibt sich die Länge aus dem Inhalt. |
 | `qr` oder `data_matrix` | Inhalt für einen Code pro Etikett, optional neben Text. UTF-8, höchstens 512 Eingabebytes. Die tatsächlich nutzbare Kapazität hängt von Inhalt und Band ab. |
 | `copies` | 1–20 Kopien, standardmäßig eine. |
-| `cut_mode` | `immediate` ist der Standard. `chain` hängt ein Shopetikett an die aktuelle Druckkette an und setzt `chain_epoch` voraus. |
+| `cut_mode` | `immediate` ist der Standard. `chain` hängt ein Etikett an die aktuelle Druckkette an und setzt `chain_epoch` voraus. |
 | `chain_epoch` | Bei `chain` erforderlich. 16-stellige Hex-Zeichenfolge aus `p700_status.chain.epoch`. Bei Wiederholung zusammen mit der ursprünglichen ID unverändert mitsenden. |
 
 Firmware 1.1.3 zeichnet MCP-Text mit DejaVu Sans in mittlerer Strichstärke direkt auf das 180-dpi-Druckraster. Bei automatischer Schriftgröße bestimmen die Buchstabenkonturen und die bedruckbare Bandhöhe die Größe.
@@ -57,10 +57,12 @@ Seit Firmware 1.1.11 ist Kettendruck im Standard-Build verfügbar. Der Client
 bietet den Modus an, wenn `p700_status.chain.supported` den Wert `true` hat.
 [Protokoll und Geräteprüfung](CUTTING.md#kettendruck-über-getrennte-shopaufträge)
 
-1. In der Shop-Anbindung standardmäßig `immediate` verwenden. Im Kettenmodus
-   ein laminiertes 6-mm-TZe-Band voraussetzen, pro Aufruf ein 25-mm-Etikett
-   beauftragen und die bisherige Schriftgröße sowie die Data-Matrix-Nutzlast
-   weitergeben. Hier ist ein vollständiger Aufruf.
+Ab 1.1.14 unterstützt die Kette alle Bandbreiten und Längen des MCP-Einzeldrucks
+auf laminiertem und nicht laminiertem TZe sowie HSe. Pro Aufruf ist eine Kopie
+möglich. Während einer offenen Kette muss dieselbe Kassette eingelegt bleiben.
+
+1. In der Shop-Anbindung standardmäßig `immediate` verwenden. Dieses Beispiel
+   zeigt ein 25-mm-Kettenetikett mit Data Matrix für 6-mm-TZe.
 
    ```json
    {"id":"shop-0042","text":"BAT42","data_matrix":"B5","text_size_mm":4.5,"length_mm":25,"copies":1,"cut_mode":"chain","chain_epoch":"1234567890abcdef"}
@@ -121,7 +123,7 @@ Auftrag mit frischer ID. Standarddruck nutzt weiterhin RAM-Belege.
 
 | `error_code` oder `chain.reason` | Aktion im Shop |
 | --- | --- |
-| `chain_label_unsupported` | Laminiertes 6-mm-TZe, 25-mm-Länge und eine Kopie prüfen. |
+| `chain_label_unsupported` | Bandtyp, Breite, Länge und Kopienzahl (eine) prüfen. |
 | `chain_open`, `printer_busy`, `queue_full` | Status neu lesen. Offene Kette gezielt ausgeben oder laufende Aufträge beziehungsweise Upload abwarten. |
 | `chain_epoch_expired`, `id_conflict` | Ursprünglichen Beleg prüfen. Eine möglicherweise ausgeführte Anfrage nicht mit einer anderen Epoche oder einem anderen Auftragstyp erneut abschicken. |
 | `esp_restarted`, `usb_disconnected`, `tape_changed`, `printer_status_lost`, `printer_error`, `chain_position_unknown` | Automatik anhalten. Band und physische Ausgabe am P700 prüfen. Ein beim Ausfall noch wartender Kettenauftrag wird nicht automatisch ausgeführt. |

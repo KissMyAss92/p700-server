@@ -79,7 +79,7 @@ cJSON *toolList() {
          {"copies",
           R"({"type":"integer","minimum":1,"maximum":20,"default":1})"},
          {"cut_mode",
-          R"({"type":"string","enum":["immediate","chain"],"default":"immediate","description":"Chain requires chain_epoch and one 25 mm label on laminated 6 mm TZe."})"}})
+          R"({"type":"string","enum":["immediate","chain"],"default":"immediate","description":"Chain requires chain_epoch and one label on any supported TZe or HSe tape."})"}})
       cJSON_AddItemToObject(props, field.first, cJSON_Parse(field.second));
   }
   return result;

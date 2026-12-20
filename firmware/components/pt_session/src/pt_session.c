@@ -12,6 +12,7 @@
 void pt_session_options_default(pt_session_options_t *o)
 {
     o->expected_media_type = PT_MEDIA_NONE;
+    o->expected_width = 0;
     o->compression       = PT_COMPRESSION_TIFF;
     o->continuation      = false;
     o->preserve_tape     = false;
@@ -95,7 +96,9 @@ static pt_err_t check_chain_status(const pt_status_t *s,
         pt_err_t e = map_errors(s);
         return e ? e : PT_ERR_TRANSPORT;
     }
-    if (s->media_width_mm != 6 || s->media_type != PT_MEDIA_LAMINATED ||
+    if ((opts->expected_width && s->media_width_mm != opts->expected_width) ||
+        (opts->expected_media_type != PT_MEDIA_NONE &&
+         s->media_type != opts->expected_media_type) ||
         (opts->match_tape_colors &&
          (s->tape_color_id != opts->tape_color ||
           s->text_color_id != opts->text_color)))
@@ -341,7 +344,6 @@ pt_err_t pt_session_flush_chain(pt_transport_t *t, uint8_t media_width_mm,
     pt_session_options_t finish;
     if (opts) finish = *opts;
     else pt_session_options_default(&finish);
-    finish.expected_media_type = PT_MEDIA_LAMINATED;
     finish.continuation = false;
     finish.preserve_tape = true;
     finish.last_page = true;

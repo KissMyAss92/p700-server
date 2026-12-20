@@ -45,7 +45,7 @@ Die Boardeinstellungen stehen in `sdkconfig.defaults`; Webdateien werden beim Bu
 in die Firmware eingebettet. Der normale Build nutzt die Compiler-Option
 `CONFIG_COMPILER_OPTIMIZATION_PERF=y`. Die Anmeldung nutzt ab 0.2.15 den schnellen
 Passwortprüfwert; Details stehen im [Protokoll](PROTOCOL.md).
-Der Helfer erzeugt die Release-Dateien unter `firmware/dist/v1.1.13/`
+Der Helfer erzeugt die Release-Dateien unter `firmware/dist/v1.1.14/`
 (mit `--output-dir` kann ein anderer Ausgabeordner gewählt werden).
 Er überschreibt keine vorhandenen Ausgabeordner.
 Das Paket enthält `FLASHING.txt`, `LICENSE` und `THIRD-PARTY-LICENSES.txt`.

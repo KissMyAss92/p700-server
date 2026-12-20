@@ -39,6 +39,7 @@ typedef void (*pt_event_fn)(const char *msg, void *user);
 
 typedef struct {
     pt_media_type_t expected_media_type; /* NONE: auto, otherwise reject cassette changes */
+    uint8_t          expected_width;      /* 0: auto, otherwise check chain status */
     pt_compression_t compression;        /* default TIFF (PackBits)      */
     bool             continuation;       /* P700 Server: skip job init after first page */
     bool             preserve_tape;       /* first page of a new job on an open chain */

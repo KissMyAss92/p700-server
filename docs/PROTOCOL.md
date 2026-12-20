@@ -78,6 +78,18 @@ und bei Fehler auf die vorherige Konfiguration zurückgesetzt. Der AP bleibt bei
 Wechsel bis fünf Minuten nach Erfolg erreichbar. Sonst schließt er nach erfolgreicher
 Verbindung mit dem gespeicherten WLAN. Fehlendes WLAN wird alle 60 Sekunden erneut versucht.
 
+## Blockierende Druckkette im Webeditor (ab 1.1.14)
+
+Bei `chain_open` oder `chain_position_unknown` kann die Antwort auf
+`/api/jobs/prepare` ein `discard_token` enthalten. Nur dann bietet der Browser
+die Freigabe an. Nach Prüfung des freien Bands wiederholt er ausschließlich
+die Vorbereitung mit denselben Auftragsdaten, dem Token und
+`confirm_band_cleared: true`. Jede Änderung des Kettenbelegs entwertet das Token.
+Laufende und wartende Kettenaufträge sowie Speicherfehler sperren die Freigabe.
+Die Firmware reserviert den Upload und markiert die alte Ausgabe als
+`unverified`. Die Freigabe selbst bewegt das Band nicht. Bei einem späteren
+Übertragungsfehler bleibt die alte Kette geschlossen.
+
 ## USB-Verbindung und Bandbreite (ab 0.2.8)
 
 `printer.connected` bezeichnet die tatsächliche USB-Verbindung. `printer.ready`

@@ -524,6 +524,21 @@
         </div>
       </form>
     </dialog>
+    <dialog id="chain-dialog" aria-labelledby="chain-title">
+      <form method="dialog">
+        <h2 id="chain-title">Druckkette blockiert den Druck</h2>
+        <p id="chain-reason"></p>
+        <p id="chain-help"></p>
+        <p>Beim Löschen wird das letzte Etikett nicht gezielt ausgegeben. Der aktuelle Druck startet anschließend.</p>
+        <label><input id="chain-clear" type="checkbox" required /> Ich habe das Band geprüft und es ist frei.</label>
+        <div class="actions">
+          <button value="cancel" formnovalidate autofocus>Abbrechen</button>
+          <button id="chain-continue" value="discard" class="primary" disabled>
+            Druckkette löschen und fortfahren
+          </button>
+        </div>
+      </form>
+    </dialog>
     <dialog id="name-dialog">
       <form method="dialog">
         <h2>Vorlage speichern</h2>

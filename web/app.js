@@ -126,7 +126,10 @@ async function api(path, body) {
     updateConnection();
   }
   if (result.ok === false)
-    throw Error(result.error || "Anfrage fehlgeschlagen");
+    throw Object.assign(Error(result.error || "Anfrage fehlgeschlagen"), {
+      code: result.error_code,
+      discardToken: result.discard_token,
+    });
   return result;
 }
 let messageTimer;
@@ -1496,6 +1499,40 @@ function b64(bytes) {
   for (const b of bytes) s += String.fromCharCode(b);
   return btoa(s);
 }
+async function preparePrint(meta) {
+  try {
+    return await api("/api/jobs/prepare", meta);
+  } catch (error) {
+    if (
+      native ||
+      !error.discardToken ||
+      !["chain_open", "chain_position_unknown"].includes(error.code)
+    )
+      throw error;
+    const dialog = $("chain-dialog");
+    $("chain-reason").textContent = error.message;
+    $("chain-help").textContent =
+      error.code === "chain_open"
+        ? "Zum Ausgeben des letzten Etiketts abbrechen und BOOT am ESP kurz drücken."
+        : "Prüfe die Ausgabe am Drucker. Nutze bei Bedarf Feed & Cut, um das Band freizugeben.";
+    dialog.returnValue = "";
+    $("chain-clear").checked = false;
+    $("chain-continue").disabled = true;
+    const confirmed = await new Promise((resolve) => {
+      dialog.onclose = () => resolve(dialog.returnValue === "discard");
+      dialog.showModal();
+    });
+    if (!confirmed) throw Error("Druck abgebrochen. Die Druckkette bleibt erhalten.");
+    return api("/api/jobs/prepare", {
+      ...meta,
+      confirm_band_cleared: true,
+      discard_token: error.discardToken,
+    });
+  }
+}
+$("chain-clear").onchange = () => {
+  $("chain-continue").disabled = !$("chain-clear").checked;
+};
 async function printOne(r, m, hooks = {}) {
   const job = id(),
     meta = {
@@ -1514,7 +1551,7 @@ async function printOne(r, m, hooks = {}) {
   try {
     printProgress("Druckauftrag wird am ESP angelegt …");
     hooks.preparing?.(job);
-    const first = await api("/api/jobs/prepare", meta);
+    const first = await preparePrint(meta);
     prepared = first.state === "receiving";
     if (!prepared) throw Error("Unerwarteter Auftragsstatus");
     for (let off = 0; off < r.raster.length; off += 4096) {

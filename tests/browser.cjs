@@ -29,6 +29,7 @@ let browser;
   const configWrites = [];
   let mcp = { enabled: false, running: false }, digest;
 
+  let chainBlock, blockedJob;
   const jobs = [],
     uploads = new Map();
   let estimateCompletion = false,
@@ -93,6 +94,19 @@ let browser;
         phase: "idle",
       };
     else if (path === "/api/jobs/prepare") {
+      if (chainBlock && !body.confirm_band_cleared) {
+        blockedJob = body;
+        return route.fulfill({ json: {
+          ok: false, error_code: chainBlock, error: "Band prüfen",
+          discard_token: "test-token",
+        } });
+      }
+      if (chainBlock) {
+        assert.deepEqual(body, {
+          ...blockedJob, confirm_band_cleared: true, discard_token: "test-token",
+        });
+        chainBlock = null;
+      }
       uploads.set(body.id, { ...body, data: Buffer.alloc(0) });
       result = { ok: true, id: body.id, state: "receiving" };
     } else if (path === "/api/jobs/data") {
@@ -1084,12 +1098,22 @@ let browser;
       );
       throw e;
     });
+  chainBlock = "chain_position_unknown";
+  await page.click("#print");
+  await page.waitForSelector("#chain-dialog[open]");
+  assert.ok(await page.isDisabled("#chain-continue"));
+  await page.keyboard.press("Escape");
+  await page.waitForSelector("#print:enabled");
+  assert.equal(commits, 0);
+  assert.equal(uploads.size, 0);
   pausePrepare = true;
   await page.click("#print");
   await page.waitForSelector("#print-progress:not([hidden])");
   assert.ok(await page.locator("#print .spinner").isVisible());
   assert.ok(await page.locator("#print").isDisabled());
   pausePrepare = false;
+  await page.check("#chain-clear");
+  await page.click("#chain-continue");
   await page.waitForFunction(() =>
     document
       .querySelector("#message")
@@ -1241,7 +1265,17 @@ let browser;
   await page.screenshot({ path: "docs/images/queue-mobile.png" });
   await page.setViewportSize({ width: 390, height: 844 });
   estimateCompletion = true;
+  chainBlock = "chain_open";
   await page.click("#queue-print");
+  await page.waitForSelector("#chain-dialog[open]");
+  assert.match(await page.textContent("#chain-help"), /BOOT/);
+  assert.ok(await page.isDisabled("#chain-continue"));
+  assert.ok(await page.evaluate(() => {
+    const d = document.querySelector("#chain-dialog");
+    return d.scrollWidth <= d.clientWidth && d.offsetWidth <= innerWidth;
+  }));
+  await page.check("#chain-clear");
+  await page.click("#chain-continue");
   await page.waitForFunction(
     () => document.querySelector("#queue-count").textContent === "0",
   );

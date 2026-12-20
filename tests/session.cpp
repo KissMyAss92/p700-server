@@ -198,6 +198,23 @@ int main() {
   o.match_tape_colors = true;
   assert(pt_session_flush_chain(&t, 6, &o) == PT_ERR_MEDIA_MISMATCH);
   f.tapeColor = 0;
+  pt_status_t snapshot{};
+  for (auto media : {PT_MEDIA_LAMINATED, PT_MEDIA_NON_LAMINATED, PT_MEDIA_HEATSHRINK_2_1}) {
+    for (unsigned width : {4, 6, 9, 12, 18, 24}) {
+      if (width == 4 && media == PT_MEDIA_HEATSHRINK_2_1) continue;
+      f.width = o.expected_width = width;
+      f.media = o.expected_media_type = media;
+      assert(pt_session_print_raster(&t, shop, 149, width, &o) == PT_OK);
+      assert(pt_session_flush_chain(&t, width, &o) == PT_OK);
+      f.width = width == 12 ? 6 : 12;
+      assert(pt_session_query_status(&t, &snapshot, &o) == PT_ERR_MEDIA_MISMATCH);
+      f.width = width;
+      f.media = media == PT_MEDIA_LAMINATED ? PT_MEDIA_NON_LAMINATED : PT_MEDIA_LAMINATED;
+      assert(pt_session_query_status(&t, &snapshot, &o) == PT_ERR_MEDIA_MISMATCH);
+    }
+  }
+  f.width = o.expected_width = 6;
+  f.media = o.expected_media_type = PT_MEDIA_LAMINATED;
   f.fail = true;
   assert(pt_session_flush_chain(&t, 6, &o) == PT_ERR_CUTTER_JAM);
   std::cout << "Native session: one initialization, continuation flags, FF "

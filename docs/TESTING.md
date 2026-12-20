@@ -10,9 +10,11 @@ ESP32-S3-DevKitC-1-N16R8. Android wird ab Version 8 unterstützt.
 | Android | Release-Build und Lint für 1.1.3 bestanden. |
 | Referenzgerät | An früheren Versionen sind USB-Druck, lokaler OTA-Upload mit Erhalt der WLAN-Einstellungen, Android-Druck über BLE sowie ein Kettenabschluss ohne zusätzlichen leeren Abschnitt bestätigt. |
 
+In 1.1.14 prüfen simulierte USB-Sitzungen Kettendruck und Ausgabe auf TZe und HSe sowie die Erkennung von Bandwechseln. Der Browsertest prüft Abbrechen und Fortsetzen eines blockierten Einzel- und Sammeldrucks mit unveränderter Auftrags-ID.
+
 ## Offen
 
-- Gerätetest der öffentlichen Firmware 1.1.13 und der Android-App 1.1.3.
+- Gerätetest der öffentlichen Firmware 1.1.14 und der Android-App 1.1.3.
 - VBUS und Kabel am lötfreien Aufbau für die jeweilige Boardrevision und
   vollständige praktische Prüfung der Schnitt- und Etikettenformate.
 

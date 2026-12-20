@@ -121,7 +121,7 @@ Vorschub ein. Ein gemessener Kopf-Messer-Abstand am verwendeten Drucker steht
 aus. Die Firmware übernimmt den nativen Schnittzeitpunkt des Druckers ohne
 zeitgesteuerten Messerbefehl. [Brother-Hinweise zum Kettendruck](https://support.brother.com/g/b/faqend.aspx?c=us&faqid=faqp00001472_003&lang=en&prod=p700eus)
 
-Ein Kettenetikett verwendet weiterhin 149 Rasterzeilen und zweimal 14 Punkte
+Ein 25-mm-Kettenetikett verwendet 149 Rasterzeilen und zweimal 14 Punkte
 Rand. Das sind 177 Punkte bzw. 24,98 mm. Text und Data Matrix werden genau wie
 beim Standarddruck gerendert. Der Druckpfad setzt Auto-Cut (`ESC i M 40`) und
 unterdrückt den Abschlussvorschub (`ESC i K 00`). Jeder getrennte

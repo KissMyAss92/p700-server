@@ -18,7 +18,7 @@ using p700::ChainIssue;
 using p700::ChainJob;
 using p700::ChainReceipt;
 using p700::Delivery;
-static constexpr size_t ShopRasterBytes = (177 - 28) * 16;
+static std::string discardToken;
 static p700::ChainLedger chain, savedChain;
 static nvs_handle_t chainNvs;
 static bool chainStorageFault = false;
@@ -97,6 +97,7 @@ static cJSON *chainJson(const ChainReceipt &r) {
   return v;
 }
 static bool saveChain() {
+  discardToken.clear(); // A dialog must never discard a newer chain.
   if (!chainStorageFault &&
       nvs_set_blob(chainNvs, "ledger", &chain, sizeof chain) == ESP_OK &&
       nvs_commit(chainNvs) == ESP_OK) {
@@ -227,6 +228,12 @@ cJSON *printerStatus() {
       cJSON_AddItemToArray(a, jobJson(*v));
   return j;
 }
+static bool canRecover() {
+  return link.ready(nowMs()) && link.lastError == PT_OK && !status.error1 &&
+         !status.error2 && status.status_type == PT_STATUS_REPLY &&
+         status.phase_type == PT_PHASE_EDITING && status.model == PT_MODEL_P700;
+}
+
 static cJSON *jobRpcLocked(const std::string &path, const cJSON *b) {
   const auto id = str(b, "id");
   if (path == "/api/jobs/status") {
@@ -245,10 +252,29 @@ static cJSON *jobRpcLocked(const std::string &path, const cJSON *b) {
         return j->persistent
                    ? chainError("id_conflict", "ID gehört zu einem Kettenauftrag.")
                    : jobJson(*j);
-    if (chainStorageFault || chain.issue != ChainIssue::None)
-      return chainError("chain_position_unknown", "Bandposition prüfen und Druckkette freigeben.");
-    if (chain.reserved())
-      return chainError("chain_open", "Druckkette zuerst über p700_flush ausgeben.");
+    if (chainStorageFault)
+      return chainError("chain_storage_error", "Fehler im Kettenspeicher. Freigabe gesperrt.");
+    const bool discard = flag(b, "confirm_band_cleared");
+    if (discard && (discardToken.empty() || str(b, "discard_token") != discardToken))
+      return chainError("chain_changed", "Druckkette geändert. Band erneut prüfen.");
+    if (chain.reserved()) {
+      for (unsigned i = 0; i < chain.count; ++i) {
+        const auto state = chain.receipts[i].state;
+        if (state == ChainJob::Queued || state == ChainJob::Printing)
+          return chainError("chain_open", "Kettenauftrag läuft noch. Bitte abwarten.");
+      }
+      if (!discard) {
+        auto *blocked = chain.issue != ChainIssue::None
+            ? chainError("chain_position_unknown", "Die Bandposition ist unklar.")
+            : chainError("chain_open", "Das letzte Kettenetikett steckt noch im Drucker.");
+        if (discardToken.empty())
+          discardToken = randomHex(16);
+        cJSON_AddStringToObject(blocked, "discard_token", discardToken.c_str());
+        return blocked;
+      }
+      if (!canRecover())
+        return chainError("printer_not_ready", "Druckerstatus und Kassette prüfen.");
+    }
     if (maint)
       return error("Update aktiv");
     if (!link.ready(nowMs()))
@@ -315,6 +341,17 @@ static cJSON *jobRpcLocked(const std::string &path, const cJSON *b) {
     if (!staging.begin(id, bytes, crc,
                        batch ? p700::MaxBatch : p700::MaxRaster))
       return error("Ein Upload läuft bereits oder Auftrags-ID ist ungültig");
+    // Reserve the upload under jobsLock before releasing the chain. No other
+    // client can insert a chain job between confirmation and this upload.
+    if (discard) {
+      if (auto *tail = chain.pending())
+        tail->delivery = Delivery::Unverified;
+      chain.recover();
+      if (!saveChain()) {
+        staging.clear();
+        return chainError("chain_storage_error", "Freigabe konnte nicht gespeichert werden.");
+      }
+    }
     draft = Job{};
     draft.id = id;
     draft.width = width;
@@ -408,9 +445,7 @@ static cJSON *admitChain(const cJSON *args, ChainAction action,
   if (action == ChainAction::Recover) {
     if (chain.issue == ChainIssue::None)
       return chainError("chain_not_unknown", "Keine unbekannte Bandposition.");
-    if (!link.ready(nowMs()) || link.lastError != PT_OK || status.error1 || status.error2 ||
-        status.status_type != PT_STATUS_REPLY || status.phase_type != PT_PHASE_EDITING ||
-        status.model != PT_MODEL_P700)
+    if (!canRecover())
       return chainError("printer_not_ready", "Druckerstatus und Kassette prüfen.");
     chain.recover();
     auto &receipt = chain.append(id, action);
@@ -421,13 +456,22 @@ static cJSON *admitChain(const cJSON *args, ChainAction action,
   }
   if (chain.issue != ChainIssue::None)
     return chainError("chain_position_unknown", "Bandposition vor dem Weiterdrucken klären.");
-  if (action == ChainAction::Print &&
-      (raster.size() != ShopRasterBytes || num(args, "copies", 1) != 1 ||
-       num(args, "width") != 6 ||
-       num(args, "media_type") != double(PT_MEDIA_LAMINATED) ||
-       status.model != PT_MODEL_P700 ||
-       status.media_type != PT_MEDIA_LAMINATED || status.media_width_mm != 6))
-    return chainError("chain_label_unsupported", "Kettendruck verlangt ein 25-mm-Etikett auf laminiertem 6-mm-TZe-Band.");
+  if (action == ChainAction::Print) {
+    const auto media = status.media_type;
+    const auto width = status.media_width_mm;
+    const bool hse = media == PT_MEDIA_HEATSHRINK_2_1;
+    const size_t maxRows = (hse ? 3543 : 7086) - 28;
+    pt_tape_geometry_t geometry{};
+    if (num(args, "copies", 1) != 1 || status.model != PT_MODEL_P700 ||
+        num(args, "width") != width || num(args, "media_type") != double(media) ||
+        (media != PT_MEDIA_LAMINATED && media != PT_MEDIA_NON_LAMINATED && !hse) ||
+        width > 24 || (hse && width == 4) ||
+        pt_tape_geometry_tze(width, &geometry) != PT_OK ||
+        raster.size() % 16 || raster.size() < (174 - 28) * 16 ||
+        raster.size() > maxRows * 16)
+      return chainError("chain_label_unsupported",
+                        "Kettendruck benötigt ein einzelnes passendes TZe- oder HSe-Etikett.");
+  }
 
   unsigned queued = 0;
   for (const auto &job : jobs) {
@@ -451,8 +495,8 @@ static cJSON *admitChain(const cJSON *args, ChainAction action,
     auto job = std::make_shared<Job>();
     job->id = id;
     job->persistent = true;
-    job->width = 6;
-    job->mediaType = PT_MEDIA_LAMINATED;
+    job->width = status.media_width_mm;
+    job->mediaType = status.media_type;
     job->data = std::move(raster);
     while (jobs.size() >= 32 && jobs.front()->state != "queued" &&
            jobs.front()->state != "printing")
@@ -546,6 +590,8 @@ static ChainIssue chainFailure(pt_err_t e) {
 
 static void checkOpenTape(pt_session_options_t &opts, const pt_status_t &tape) {
   opts.preserve_tape = true;
+  opts.expected_width = tape.media_width_mm;
+  opts.expected_media_type = tape.media_type;
   opts.match_tape_colors = true;
   opts.tape_color = tape.tape_color_id;
   opts.text_color = tape.text_color_id;
@@ -644,6 +690,7 @@ static void printerTask(void *) {
         pt_session_options_default(&opts);
         opts.auto_cut = job->cut;
         opts.expected_media_type = job->mediaType;
+        opts.expected_width = job->width;
         opts.no_chain_print = true;
         opts.on_status = [](const pt_status_t *, void *) {
           heartbeat = nowMs();

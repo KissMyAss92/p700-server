@@ -5,7 +5,7 @@
 <p align="center">Brother P-touch P700 über einen ESP32-S3 bedienen.<br>Unterwegs per Android-App und Bluetooth, im WLAN per Browser.</p>
 
 <p align="center">
-<a href="docs/TESTING.md"><img src="docs/badges/version.svg" alt="Firmware 1.1.13"></a>
+<a href="docs/TESTING.md"><img src="docs/badges/version.svg" alt="Firmware 1.1.14"></a>
 <a href="docs/HARDWARE.md"><img src="docs/badges/board.svg" alt="ESP32-S3 N16R8"></a>
 <a href="docs/TESTING.md"><img src="docs/badges/build.svg" alt="Lokale Builds geprüft"></a>
 <a href="docs/TESTING.md"><img src="docs/badges/hardware.svg" alt="Praxistest Referenz 1.0.0"></a>
@@ -19,7 +19,7 @@ Etiketteneditor. Browser oder App berechnen das Druckbild; der ESP überträgt e
 an den P700. Die Android-App enthält den Editor vollständig und benötigt unterwegs
 weder WLAN noch Internet, DNS oder ein HTTPS-Zertifikat.
 
-**Entwicklungsstand.** Firmware 1.1.13 für den ESP32-S3 N16R8.
+**Entwicklungsstand.** Firmware 1.1.14 für den ESP32-S3 N16R8.
 [Downloads](https://github.com/KissMyAss92/p700-server/releases) ·
 [Tests und Kompatibilität](docs/TESTING.md).
 
@@ -27,7 +27,7 @@ weder WLAN noch Internet, DNS oder ein HTTPS-Zertifikat.
 
 - Verständliche Druckerfehler mit Abhilfe und gespeichertem Fehlergrund bei unterbrochenen Stapeln.
 - Etiketten im Browser oder in der Android-App gestalten und als Stapel drucken.
-- Kettendruck über MCP mit gespeicherten Auftragsbelegen und bestätigter Wiederherstellung. [Ablauf und Prüfgrenzen](docs/CUTTING.md#kettendruck-über-getrennte-shopaufträge)
+- Kettendruck über MCP für alle unterstützten TZe- und HSe-Bänder. Im Webeditor lässt sich eine blockierende Kette nach der Bandprüfung löschen und der Druck fortsetzen. [Ablauf und Prüfgrenzen](docs/CUTTING.md#kettendruck-über-getrennte-shopaufträge)
 - Letztes gehaltenes Kettenetikett direkt am ESP ausgeben und schneiden: **BOOT kurz drücken**. Langdruck öffnet weiterhin die Bluetooth-Kopplung.
 - Text, QR und Data Matrix direkt über den MCP-Druckzugang drucken. [MCP einrichten](docs/MCP.md)
 - **Standard, Kabelumlauf, Frontplatte, Fahne, Patchpanel, Verteiler und Klemmleiste.**
