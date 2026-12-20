@@ -32,6 +32,13 @@ Ausgabe/Status prüfen, fertige Einträge entfernen und bewusst wieder freigeben
   Druckpunkte aufgerundet (etwa 24,55 mm). Längerer Inhalt vergrößert das
   Etikett. Jede Kopie erhält eine eigene Druckseite und einen automatischen
   Schnitt; es werden keine manuellen Schnittlinien hinzugefügt.
+- **Umlauf mit Durchmesser oder Umfang und automatischem Schnitt:** Ab
+  Firmware 1.1.15 wächst bei kurzen Etiketten nur das unbedruckte Ende bis
+  auf insgesamt 174 Druckpunkte (rund 24,6 mm). Bei 6 mm Durchmesser und
+  5 mm Überlappung zeigt die Vorschau dadurch 5,7 mm Überlappung. Das
+  eingegebene Maß bleibt gespeichert. Bei bedruckter Überlappung bleibt
+  nur die Verlängerung frei. Eine vorgegebene Gesamtlänge oder der manuell
+  gewählte Streifenmodus schalten die Verlängerung aus.
 - **Feste Länge ab 24,5 mm:** automatischer Einzelschnitt mit unverändertem
   Zielmaß innerhalb der Druckauflösung.
 - **Feste Länge unter 24,5 mm:** Zielmaß bleibt erhalten, der Auftrag wird
@@ -39,6 +46,10 @@ Ausgabe/Status prüfen, fertige Einträge entfernen und bewusst wieder freigeben
   dieser Modus für den gesamten Stapel.
 - **Manueller Streifen ausdrücklich gewählt:** innere Trennung mit der Schere,
   optionale gestrichelte Linien. Der Drucker schneidet nur die fertigen Streifen.
+
+Ab Firmware 1.1.16 weist der Editor beim Direktdruck unter der Vorschau
+und bei druckbereitem Gerät in der Druckleiste auf den manuellen Schnitt hin.
+Vier Klemmen mit 5,2 mm Raster bleiben beispielsweise 20,8 mm lang.
 
 Diese Regeln gelten für Einzelaufträge, Kopien, CSV-/Nummernserien und die
 Sammelliste gleichermaßen. Der ausgewählte Stapelmodus wird beim Rendern aller

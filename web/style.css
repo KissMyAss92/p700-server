@@ -315,6 +315,7 @@ small {
 }
 .region-legend {
   display: flex;
+  flex-wrap: wrap;
   gap: 10px;
   font-size: 11px;
   color: var(--muted);

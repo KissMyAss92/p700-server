@@ -5,7 +5,7 @@
 <p align="center">Brother P-touch P700 über einen ESP32-S3 bedienen.<br>Unterwegs per Android-App und Bluetooth, im WLAN per Browser.</p>
 
 <p align="center">
-<a href="docs/TESTING.md"><img src="docs/badges/version.svg" alt="Firmware 1.1.14"></a>
+<a href="docs/TESTING.md"><img src="docs/badges/version.svg" alt="Firmware 1.1.16"></a>
 <a href="docs/HARDWARE.md"><img src="docs/badges/board.svg" alt="ESP32-S3 N16R8"></a>
 <a href="docs/TESTING.md"><img src="docs/badges/build.svg" alt="Lokale Builds geprüft"></a>
 <a href="docs/TESTING.md"><img src="docs/badges/hardware.svg" alt="Praxistest Referenz 1.0.0"></a>
@@ -19,7 +19,7 @@ Etiketteneditor. Browser oder App berechnen das Druckbild; der ESP überträgt e
 an den P700. Die Android-App enthält den Editor vollständig und benötigt unterwegs
 weder WLAN noch Internet, DNS oder ein HTTPS-Zertifikat.
 
-**Entwicklungsstand.** Firmware 1.1.14 für den ESP32-S3 N16R8.
+**Entwicklungsstand.** Firmware 1.1.16 für den ESP32-S3 N16R8.
 [Downloads](https://github.com/KissMyAss92/p700-server/releases) ·
 [Tests und Kompatibilität](docs/TESTING.md).
 

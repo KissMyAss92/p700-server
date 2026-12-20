@@ -371,11 +371,18 @@ async function renderLayout(model, index = 0, { preview = false } = {}) {
   }
   const pad = m.padding * DOTS;
   const trim = m.cut && p.widthDots >= MIN_AUTO_DOTS;
+  // A short blank overlap can cover only part of the final cutter margin.
+  const rightInset = (cell) => {
+    if (!trim) return 0;
+    const remaining = p.length - cell.x - cell.width;
+    if (remaining < 0.001) return MARGIN_DOTS;
+    return m.type === "wrap"
+      ? Math.max(0, MARGIN_DOTS - Math.floor(remaining * DOTS))
+      : 0;
+  };
   const cellPadding = (cell) => [
     trim && cell.x < 0.001 ? Math.max(pad, MARGIN_DOTS) : pad,
-    trim && cell.x + cell.width >= p.length - 0.001
-      ? Math.max(pad, MARGIN_DOTS)
-      : pad,
+    Math.max(pad, rightInset(cell)),
   ];
   // Equal-width fields share the same space budget, including cutter margins.
   // Otherwise an identical first/last label can be smaller than its neighbours.
@@ -405,8 +412,7 @@ async function renderLayout(model, index = 0, { preview = false } = {}) {
     if (m.frame) {
       // Keep the cutter compensation columns white, including borders.
       const insetLeft = trim && cell.x < 0.001 ? MARGIN_DOTS : 0;
-      const insetRight =
-        trim && cell.x + cell.width >= p.length - 0.001 ? MARGIN_DOTS : 0;
+      const insetRight = rightInset(cell);
       ctx.strokeRect(
         Math.round(x) + insetLeft + 0.5,
         0.5,

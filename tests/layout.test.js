@@ -4,6 +4,8 @@ import {
   layout,
   defaults,
   FORMATS,
+  MIN_AUTO_DOTS,
+  DOTS,
   crc32,
   packRaster,
   parseCsv,
@@ -34,6 +36,24 @@ test("wrap length and blank overlap are distinct from repeated printable area", 
   assert.ok(
     Math.abs(p.cells.at(-1).x + p.cells.at(-1).width - p.marks[0].x) < 1e-8,
   );
+});
+test("automatic cable wraps extend only the blank tail to the cutter minimum", () => {
+  for (const sizeMode of ["diameter", "circumference"]) {
+    for (const blankOverlap of [true, false]) {
+      const model = {
+        ...defaults(), type: "wrap", sizeMode, circumference: 15, blankOverlap,
+      };
+      const manual = layout({ ...model, cut: false });
+      const auto = layout(model);
+      assert.equal(auto.widthDots, MIN_AUTO_DOTS);
+      assert.equal(auto.length, MIN_AUTO_DOTS / DOTS);
+      assert.deepEqual(auto.cells, manual.cells);
+      assert.equal(auto.model.overlap, 5);
+      assert.equal(auto.marks[0].x + auto.marks[0].width, auto.length);
+      assert.ok(manual.widthDots < MIN_AUTO_DOTS);
+      assert.equal(layout({ ...model, sizeMode: "length", length: 20 }).length, 20);
+    }
+  }
 });
 test("flag keeps two faces separated by cable circumference", () => {
   const p = layout({
@@ -197,4 +217,18 @@ test("HSe uses 106 centred pins at 17.7 mm and limits length", () => {
   assert.equal(layout({ ...input, mediaType: 3 }).pins, 112);
   assert.throws(() => layout({ ...input, length: 501 }), /500 mm/);
   assert.throws(() => layout({ ...input, tape: 4 }), /Bandbreite/);
+});
+test("flag converts a wrap's fixed length to the existing cable circumference", () => {
+  const draft = { type: "flag", sizeMode: "length", length: 37, circumference: 21 };
+  const p = layout(draft);
+  assert.equal(p.model.sizeMode, "circumference");
+  assert.equal(p.marks[0].width, 21);
+  assert.equal(draft.sizeMode, "length");
+});
+test("hidden dimensions do not block a different field format", () => {
+  const widths = "1,x,1,1";
+  assert.throws(() => layout({ type: "modules", widths }), /Module pro Gerät/);
+  assert.equal(layout({ type: "patch", widths, gap: -1 }).length, 70);
+  assert.equal(layout({ type: "terminals", widths, pitch: 5.2 }).length, 20.8);
+  assert.equal(layout({ type: "faceplate", groupSize: -1, startOffset: -1 }).length, 50);
 });

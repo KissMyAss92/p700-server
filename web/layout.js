@@ -134,6 +134,8 @@ export function sequenceText(m, index) {
 // into editable text exactly once, including saved queue entries and templates.
 export function normalizeDesign(input) {
   const m = { ...defaults(), ...input };
+  // A wrap can have a fixed total length. A flag needs a cable dimension.
+  if (m.type === "flag" && m.sizeMode === "length") m.sizeMode = "circumference";
   const symbol = String(m.symbol || "");
   if (symbol.length > 32) throw Error("Zusätzlicher Inhalt zu lang.");
   if (symbol) {
@@ -241,6 +243,11 @@ export function layout(input, batchIndex = 0) {
         ? positive(m.length, "Etikettenlänge", 10)
         : circumference() + overlap;
     const printable = length - (m.blankOverlap ? overlap : 0);
+    // Only the trailing overlap may grow. Keep the cable circumference and
+    // printable area independent of the cutter and do not mutate saved drafts.
+    const extended =
+      m.cut && m.sizeMode !== "length" && length < MIN_AUTO_DOTS / DOTS;
+    if (extended) length = MIN_AUTO_DOTS / DOTS;
     const gap = positive(m.repeatGap, "Wiederholungsabstand", 0, 30);
     const lines = text.split("\n").length;
     const auto = Math.max(
@@ -257,8 +264,16 @@ export function layout(input, batchIndex = 0) {
     const width = (printable - (count - 1) * gap) / count;
     for (let i = 0; i < count; i++)
       add(i * (width + gap), width, text, m.rotation === 270 ? 270 : 90);
-    if (m.blankOverlap)
-      marks.push({ x: printable, width: overlap, label: "Überlappung" });
+    if (m.blankOverlap || extended)
+      marks.push({
+        x: printable,
+        width: extended ? length - printable : overlap,
+        label: extended
+          ? m.blankOverlap
+            ? "Überlappung verlängert"
+            : "Schnittzugabe"
+          : "Überlappung",
+      });
   } else if (m.type === "flag") {
     const face = positive(m.flagLength, "Fahnenlänge", 5, 400),
       loop = circumference();
@@ -273,10 +288,7 @@ export function layout(input, batchIndex = 0) {
     marks.push({ x: face, width: loop, label: "Kabelbereich" });
   } else {
     const count = integer(m.count, "Felder", 1, 100),
-      gap = positive(m.gap, "Feldabstand", 0, 50);
-    const groups = integer(m.groupSize, "Gruppengröße", 0, 100),
-      groupGap = positive(m.groupGap, "Gruppenabstand", 0, 100);
-    const start = positive(m.startOffset, "Startversatz", 0, 100);
+      gap = m.type === "patch" ? 0 : positive(m.gap, "Feldabstand", 0, 50);
     if (m.type === "faceplate") {
       length = positive(m.length, "Gesamtlänge", 10);
       const custom = m.customWidths.trim()
@@ -301,16 +313,21 @@ export function layout(input, batchIndex = 0) {
       }
     } else {
       const pitch = positive(m.pitch, "Rastermaß", 1, 100);
-      let x = start;
-      let units = String(m.widths)
-        .split(/[,;\s]+/)
-        .filter(Boolean)
-        .map((v) => positive(v, "Module pro Gerät", 0.25, 100));
-      if (m.type === "modules" && units.length !== count)
-        throw fieldError(
-          "Bitte für jedes Gerät seine Breite in Modulen angeben.",
-          ["widths", "count"],
-        );
+      const groups = integer(m.groupSize, "Gruppengröße", 0, 100),
+        groupGap = positive(m.groupGap, "Gruppenabstand", 0, 100);
+      let x = positive(m.startOffset, "Startversatz", 0, 100);
+      let units;
+      if (m.type === "modules") {
+        units = String(m.widths)
+          .split(/[,;\s]+/)
+          .filter(Boolean)
+          .map((v) => positive(v, "Module pro Gerät", 0.25, 100));
+        if (units.length !== count)
+          throw fieldError(
+            "Bitte für jedes Gerät seine Breite in Modulen angeben.",
+            ["widths", "count"],
+          );
+      }
       const w =
         m.type === "patch"
           ? positive(m.cellWidth, "Feldbreite", 1, 100)

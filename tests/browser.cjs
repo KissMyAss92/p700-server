@@ -178,6 +178,35 @@ let browser;
     ).some((n) => n.includes("/vendor/")),
     "Plain text must not load QR/barcode libraries",
   );
+  // A fresh editor must ignore incompatible settings from the previous mode.
+  const formats = await browser.newPage({ viewport: { width: 320, height: 800 } });
+  await formats.route("**/api/**", (r) => r.fulfill({ json: status() }));
+  await formats.goto("http://127.0.0.1:8071");
+  const selectFormat = async (type) => {
+    await formats.click(`[data-format="${type}"]`);
+    await formats.waitForSelector("#print:enabled");
+  };
+  await selectFormat("wrap");
+  await formats.selectOption("#field-sizeMode", "length");
+  await formats.fill("#field-length", "37");
+  await selectFormat("flag");
+  assert.equal(await formats.inputValue("#field-sizeMode"), "circumference");
+  assert.equal(await formats.locator("#field-length").count(), 0);
+  await formats.fill("#field-circumference", "25");
+  await formats.waitForFunction(() => document.querySelector("#dimensions").textContent.startsWith("85.0"));
+  await selectFormat("wrap");
+  assert.equal(await formats.inputValue("#field-length"), "37");
+  await selectFormat("modules");
+  await formats.fill("#field-widths", "1,x,1,1");
+  await formats.waitForSelector("#preview-error:visible");
+  await selectFormat("patch");
+  await selectFormat("terminals");
+  assert.match(await formats.innerText("#regions"), /Unter 24,5 mm/);
+  assert.match(await formats.innerText("#print-hint"), /Von Hand schneiden/);
+  await formats.fill("#field-count", "5");
+  await formats.waitForSelector("#print:enabled");
+  assert.doesNotMatch(await formats.innerText("#print-hint"), /Von Hand/);
+  await formats.close();
   const initialResources = await page.evaluate(() =>
     performance
       .getEntriesByType("resource")
@@ -867,6 +896,42 @@ let browser;
       return smooth;
     }
     const { buildBatch, MIN_AUTO_DOTS } = await import("/batch.js");
+    // Exercise the real raster and cutter path for every format and TZe width.
+    for (const type of Object.keys(FORMATS)) {
+      for (const tape of [4, 6, 9, 12, 18, 24]) {
+        for (const cut of [false, true]) {
+          for (const frame of [false, true]) {
+            for (const mirror of [false, true]) {
+              const cable = type === "wrap";
+              const terminal = type === "terminals";
+              const r = await render({
+                ...defaults(), type, tape, cut, frame, mirror,
+                text: cable ? "LAN 01" : "A", fields: "1\n2\n3\n4",
+                rotation: cable || terminal ? 90 : 0,
+                fontSize: 2.5, pitch: terminal ? 5.2 : 18,
+              });
+              const item = { tape, dots: r.plan.widthDots, raster: r.raster };
+              const batch = buildBatch([item, item], { automatic: cut });
+              const auto = cut && !terminal; // Four 5.2 mm terminals stay short.
+              if (!r.raster.some(Boolean) || batch.mode !== (auto ? "automatic" : "manual"))
+                throw Error(`Unexpected raster or cut mode: ${type}, ${tape} mm`);
+              if (auto && (batch.pages.length !== 2 ||
+                  batch.pages[0].bytes / 16 + 28 !== item.dots))
+                throw Error("Automatic cut changed length: " + type);
+              if (cable && cut && item.dots !== MIN_AUTO_DOTS)
+                throw Error("Cable wrap did not reach minimum cut length");
+            }
+          }
+        }
+      }
+    }
+    for (const blankOverlap of [true, false]) {
+      const r = await checkSmooth({
+        ...defaults(), type: "wrap", text: "A", frame: true, blankOverlap,
+        sizeMode: "circumference", circumference: 23, overlap: 1,
+      });
+      buildBatch([{ tape: 12, dots: r.plan.widthDots, raster: r.raster }]);
+    }
     // A short automatically sized label must create a cutter page per copy,
     // without dashed boundaries. Borders also keep the compensation area white.
     for (const frame of [false, true]) {
@@ -1364,7 +1429,8 @@ let browser;
   await page.click("[data-view=editor]");
   await page.click("[data-format=wrap]");
   await page.waitForFunction(() =>
-    document.querySelector("#dimensions").textContent.startsWith("23.8"),
+    document.querySelector("#dimensions").textContent.startsWith("24.6") &&
+    document.querySelector("#regions").textContent.includes("5.7 mm"),
   );
   await page.screenshot({ path: "docs/images/editor-mobile.png" });
   await page.click("[data-format=standard]");

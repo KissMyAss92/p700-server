@@ -1013,7 +1013,7 @@ async function updatePreview() {
   try {
     validateInputs();
     const r = await render({ ...model }, 0, { preview: true });
-    buildBatch(
+    const batch = buildBatch(
       [
         {
           tape: model.tape,
@@ -1027,6 +1027,7 @@ async function updatePreview() {
     );
     if (n !== renderNumber) return;
     rendered = r;
+    rendered.manualCut = batch.mode === "manual";
     drawEditorPreview(r);
     hasPreview = true;
     $("preview-stage").dataset.state = "ready";
@@ -1037,6 +1038,13 @@ async function updatePreview() {
     $("dimensions").textContent =
       `${r.plan.length.toFixed(1)} × ${r.plan.physical} mm`;
     $("regions").replaceChildren();
+    if (rendered.manualCut) {
+      const note = document.createElement("span");
+      note.textContent = model.cut
+        ? "Unter 24,5 mm. An den gestrichelten Linien von Hand schneiden."
+        : "Manueller Streifen. An den gestrichelten Linien schneiden.";
+      $("regions").append(note);
+    }
     for (const mark of r.plan.marks) {
       const el = document.createElement("span");
       el.textContent = `${mark.label}: ${mark.width.toFixed(1)} mm unbedruckt`;
@@ -1209,7 +1217,9 @@ function updateConnection() {
                 ? "1–20 Kopien eingeben"
                 : !session
                   ? "Anmeldung beim Drucken"
-                  : `${TAPES[model.tape][2]} mm · bereit`;
+                  : rendered?.manualCut
+                    ? "Von Hand schneiden"
+                    : `${TAPES[model.tape][2]} mm · bereit`;
   $("login-button").hidden = !!session;
   $("logout-button").hidden = !session;
   $("print-progress").hidden = !busy;

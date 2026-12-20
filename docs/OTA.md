@@ -48,13 +48,13 @@ Es lädt nichts hoch, setzt keinen Git-Tag und veröffentlicht kein Release.
 ```json
 {
   "manifest_version": 1,
-  "version": "1.1.14",
+  "version": "1.1.16",
   "hardware": "esp32s3-n16r8",
   "layout": "p700-n16-ab6m-v1",
   "config_schema": 1,
   "size": 123456,
   "sha256": "64_hexadecimal_characters_of_the_actual_image",
-  "url": "https://github.com/KissMyAss92/p700-server/releases/download/fw-v1.1.14/p700-server-esp32s3-n16r8-v1.1.14.bin",
+  "url": "https://github.com/KissMyAss92/p700-server/releases/download/fw-v1.1.16/p700-server-esp32s3-n16r8-v1.1.16.bin",
   "summary": "Beschreibung der tatsächlichen Änderungen"
 }
 ```
